@@ -4,7 +4,7 @@
   "tags": ["tns", "sim", "consumption"],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "refresh": "5m",
   "time": {
     "from": "now-24h",
@@ -16,58 +16,10 @@
   "panels": [
     {
       "id": 1,
-      "title": "Cumulative Consumption (MB)",
-      "description": "Cumulative line_total_f, soldplan_consumption_f and excess_consumption_f over time, converted to MB.",
-      "type": "timeseries",
-      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 0 },
-      "datasource": { "type": "postgres", "uid": "PBFA97CFB590B2093" },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "decmbytes",
-          "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "smooth",
-            "fillOpacity": 10,
-            "pointSize": 5,
-            "showPoints": "auto"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "tooltip": { "mode": "multi", "sort": "desc" },
-        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull", "max"] }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": { "type": "postgres", "uid": "PBFA97CFB590B2093" },
-          "format": "time_series",
-          "rawSql": "SELECT\n  recorded_at AS \"time\",\n  msisdn || ' - Line Total' AS metric,\n  line_total_f / 1048576.0 AS value\nFROM tns.tns_sim_consumption_snapshot\nWHERE $__timeFilter(recorded_at)\nORDER BY recorded_at",
-          "editorMode": "code"
-        },
-        {
-          "refId": "B",
-          "datasource": { "type": "postgres", "uid": "PBFA97CFB590B2093" },
-          "format": "time_series",
-          "rawSql": "SELECT\n  recorded_at AS \"time\",\n  msisdn || ' - Plan' AS metric,\n  soldplan_consumption_f / 1048576.0 AS value\nFROM tns.tns_sim_consumption_snapshot\nWHERE $__timeFilter(recorded_at)\nORDER BY recorded_at",
-          "editorMode": "code"
-        },
-        {
-          "refId": "C",
-          "datasource": { "type": "postgres", "uid": "PBFA97CFB590B2093" },
-          "format": "time_series",
-          "rawSql": "SELECT\n  recorded_at AS \"time\",\n  msisdn || ' - Excess' AS metric,\n  excess_consumption_f / 1048576.0 AS value\nFROM tns.tns_sim_consumption_snapshot\nWHERE $__timeFilter(recorded_at)\nORDER BY recorded_at",
-          "editorMode": "code"
-        }
-      ]
-    },
-    {
-      "id": 2,
       "title": "Latest Snapshot per SIM",
       "description": "Most recent consumption snapshot for each SIM card within the selected time range.",
       "type": "table",
-      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 10 },
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 0 },
       "datasource": { "type": "postgres", "uid": "PBFA97CFB590B2093" },
       "fieldConfig": {
         "defaults": {},
@@ -101,6 +53,40 @@
       ]
     },
     {
+      "id": 2,
+      "title": "Cumulative Consumption (MB)",
+      "description": "Cumulative line_total_f over time, converted to MB.",
+      "type": "timeseries",
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 10 },
+      "datasource": { "type": "postgres", "uid": "PBFA97CFB590B2093" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "decmbytes",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "fillOpacity": 10,
+            "pointSize": 5,
+            "showPoints": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": { "mode": "multi", "sort": "desc" },
+        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull", "max"] }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "postgres", "uid": "PBFA97CFB590B2093" },
+          "format": "time_series",
+          "rawSql": "SELECT\n  recorded_at AS \"time\",\n  msisdn AS metric,\n  line_total_f / 1048576.0 AS value\nFROM tns.tns_sim_consumption_snapshot\nWHERE $__timeFilter(recorded_at)\nORDER BY recorded_at",
+          "editorMode": "code"
+        }
+      ]
+    },
+    {
       "id": 3,
       "title": "Hourly Consumption Delta (MB)",
       "description": "Actual data consumed per hour per SIM, computed as MAX − MIN of cumulative counters within each 1-hour bucket.",
@@ -129,21 +115,7 @@
           "refId": "A",
           "datasource": { "type": "postgres", "uid": "PBFA97CFB590B2093" },
           "format": "time_series",
-          "rawSql": "SELECT\n  time_bucket('1 hour', recorded_at) AS \"time\",\n  msisdn || ' - Line Delta' AS metric,\n  (MAX(line_total_f) - MIN(line_total_f)) / 1048576.0 AS value\nFROM tns.tns_sim_consumption_snapshot\nWHERE $__timeFilter(recorded_at)\nGROUP BY \"time\", sim_id, msisdn\nORDER BY \"time\"",
-          "editorMode": "code"
-        },
-        {
-          "refId": "B",
-          "datasource": { "type": "postgres", "uid": "PBFA97CFB590B2093" },
-          "format": "time_series",
-          "rawSql": "SELECT\n  time_bucket('1 hour', recorded_at) AS \"time\",\n  msisdn || ' - Plan Delta' AS metric,\n  (MAX(soldplan_consumption_f) - MIN(soldplan_consumption_f)) / 1048576.0 AS value\nFROM tns.tns_sim_consumption_snapshot\nWHERE $__timeFilter(recorded_at)\nGROUP BY \"time\", sim_id, msisdn\nORDER BY \"time\"",
-          "editorMode": "code"
-        },
-        {
-          "refId": "C",
-          "datasource": { "type": "postgres", "uid": "PBFA97CFB590B2093" },
-          "format": "time_series",
-          "rawSql": "SELECT\n  time_bucket('1 hour', recorded_at) AS \"time\",\n  msisdn || ' - Excess Delta' AS metric,\n  (MAX(excess_consumption_f) - MIN(excess_consumption_f)) / 1048576.0 AS value\nFROM tns.tns_sim_consumption_snapshot\nWHERE $__timeFilter(recorded_at)\nGROUP BY \"time\", sim_id, msisdn\nORDER BY \"time\"",
+          "rawSql": "SELECT\n  time_bucket('1 hour', recorded_at) AS \"time\",\n  msisdn AS metric,\n  (MAX(line_total_f) - MIN(line_total_f)) / 1048576.0 AS value\nFROM tns.tns_sim_consumption_snapshot\nWHERE $__timeFilter(recorded_at)\nGROUP BY \"time\", sim_id, msisdn\nORDER BY \"time\"",
           "editorMode": "code"
         }
       ]

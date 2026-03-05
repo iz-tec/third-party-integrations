@@ -1,0 +1,139 @@
+{
+  "uid": "tns-sim-consumption-by-line",
+  "title": "TNS SIM Consumption — By Line",
+  "tags": ["tns", "sim", "consumption", "by-line"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5m",
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "msisdn",
+        "label": "Line (MSISDN)",
+        "type": "query",
+        "datasource": { "type": "postgres", "uid": "PBFA97CFB590B2093" },
+        "query": "SELECT DISTINCT msisdn FROM tns.tns_sim_consumption_snapshot ORDER BY msisdn",
+        "current": {},
+        "multi": true,
+        "includeAll": true,
+        "allValue": "",
+        "refresh": 1,
+        "sort": 1
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Latest Snapshot — Selected Lines",
+      "description": "Most recent consumption snapshot for each selected SIM line.",
+      "type": "table",
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 0 },
+      "datasource": { "type": "postgres", "uid": "PBFA97CFB590B2093" },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Line Total (MB)" },
+            "properties": [{ "id": "unit", "value": "decmbytes" }, { "id": "decimals", "value": 2 }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Plan (MB)" },
+            "properties": [{ "id": "unit", "value": "decmbytes" }, { "id": "decimals", "value": 2 }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Excess (MB)" },
+            "properties": [{ "id": "unit", "value": "decmbytes" }, { "id": "decimals", "value": 2 }]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "sortBy": [{ "displayName": "recorded_at", "desc": true }]
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "postgres", "uid": "PBFA97CFB590B2093" },
+          "format": "table",
+          "rawSql": "SELECT DISTINCT ON (sim_id)\n  sim_id,\n  iccid,\n  msisdn,\n  soldplan_name,\n  line_total_f / 1048576.0           AS \"Line Total (MB)\",\n  soldplan_consumption_f / 1048576.0 AS \"Plan (MB)\",\n  excess_consumption_f / 1048576.0   AS \"Excess (MB)\",\n  recorded_at\nFROM tns.tns_sim_consumption_snapshot\nWHERE $__timeFilter(recorded_at)\n  AND msisdn IN ($msisdn)\nORDER BY sim_id, recorded_at DESC",
+          "editorMode": "code"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Cumulative Consumption (MB) — Selected Lines",
+      "description": "Cumulative line_total_f over time for the selected MSISDN lines, converted to MB.",
+      "type": "timeseries",
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 10 },
+      "datasource": { "type": "postgres", "uid": "PBFA97CFB590B2093" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "decmbytes",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "fillOpacity": 10,
+            "pointSize": 5,
+            "showPoints": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": { "mode": "multi", "sort": "desc" },
+        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull", "max"] }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "postgres", "uid": "PBFA97CFB590B2093" },
+          "format": "time_series",
+          "rawSql": "SELECT\n  recorded_at AS \"time\",\n  msisdn AS metric,\n  line_total_f / 1048576.0 AS value\nFROM tns.tns_sim_consumption_snapshot\nWHERE $__timeFilter(recorded_at)\n  AND msisdn IN ($msisdn)\nORDER BY recorded_at",
+          "editorMode": "code"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Hourly Consumption Delta (MB) — Selected Lines",
+      "description": "Actual data consumed per hour for the selected MSISDN lines, computed as MAX − MIN within each 1-hour bucket.",
+      "type": "timeseries",
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 20 },
+      "datasource": { "type": "postgres", "uid": "PBFA97CFB590B2093" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "decmbytes",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 30,
+            "pointSize": 5,
+            "showPoints": "never",
+            "stacking": { "mode": "none" }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": { "mode": "multi", "sort": "desc" },
+        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["sum", "max"] }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "postgres", "uid": "PBFA97CFB590B2093" },
+          "format": "time_series",
+          "rawSql": "SELECT\n  time_bucket('1 hour', recorded_at) AS \"time\",\n  msisdn AS metric,\n  (MAX(line_total_f) - MIN(line_total_f)) / 1048576.0 AS value\nFROM tns.tns_sim_consumption_snapshot\nWHERE $__timeFilter(recorded_at)\n  AND msisdn IN ($msisdn)\nGROUP BY \"time\", sim_id, msisdn\nORDER BY \"time\"",
+          "editorMode": "code"
+        }
+      ]
+    }
+  ]
+}
+

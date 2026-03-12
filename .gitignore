@@ -30,6 +30,7 @@ replay_pid*
 
 # Local environment — never commit real credentials
 .env
+.env.stg
 # Maven build output
 target/
 !.mvn/wrapper/maven-wrapper.jar

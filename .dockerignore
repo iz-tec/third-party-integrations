@@ -1,0 +1,26 @@
+# Build outputs
+**/target/
+
+# IDE / editor
+.idea/
+*.iml
+.vscode/
+*.swp
+
+# Git
+.git/
+.gitignore
+
+# Docs & scripts (not needed in image)
+docs/
+scripts/
+*.pdf
+*.md
+LICENSE
+
+# Grafana config (not needed in image)
+conf/
+
+# Docker-compose itself
+docker-compose.yml
+

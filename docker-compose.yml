@@ -18,6 +18,9 @@ services:
       retries: 5
 
   integration-tns:
+    build:
+      context: .
+      dockerfile: integration-tns/Dockerfile
     image: ghcr.io/iz-tec/integration-tns:${TNS_IMAGE_VERSION:-1.0.0-SNAPSHOT}
     container_name: integration-tns
     restart: unless-stopped
